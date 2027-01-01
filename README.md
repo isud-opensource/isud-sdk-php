@@ -56,16 +56,19 @@ echo Client::formatSearchResult($res), "\n";
 | `queryRequestLog` | GET /ip/requests |
 | `getMcpHealth` | GET /mcp/health |
 | `callMcp` | POST /mcp |
+| `queryGlobalTrademarks` | GET /ip/trademark/global（全球 28 法域商标全库检索，1 点） |
 | `queryVienna` | GET /ip/vienna/query（图形检索 VCL10 / 以图搜图） |
 | `queryGazette` | GET /ip/gazette/query（CN 公告 / 全球事件） |
-| `queryReview` | GET /ip/review/query（CNIPA 评审文书 298 万） |
+| `queryReview` | GET /ip/review/query（CNIPA 三类文书 405.2 万，category 分类） |
 | `queryIpr` | GET /ip/ipr/query（海关备案 12 万，可选接入） |
 
 四个数据能力方法均为 GET、读类 1 点/次，接收参数数组，返回 `data` 原始 JSON（结构随 `mode` 变化）：
 
 ```php
 $codes = $client->queryVienna(['mode' => 'codes', 'q' => '王冠']);
+$global = $client->queryGlobalTrademarks(['q' => 'APPLE', 'office' => 'US,WO', 'limit' => 10]);
 $docs  = $client->queryReview(['q' => '华为', 'size' => 10]);
+$opp   = $client->queryReview(['category' => 'opposition', 'q' => '华为', 'size' => 10]); // 仅查异议决定书
 $filings = $client->queryIpr(['q' => '华为']);
 ```
 

@@ -95,9 +95,10 @@ final class ContractTest
         // 4b. 四个数据能力端点走 GET 且参数透传
         echo "TestDataCapabilityEndpoints:\n";
         foreach ([
+            ['queryGlobalTrademarks', '/ip/trademark/global', ['q' => 'APPLE', 'office' => 'US']],
             ['queryVienna', '/ip/vienna/query', ['mode' => 'codes', 'q' => '王冠']],
             ['queryGazette', '/ip/gazette/query', ['mode' => 'issues']],
-            ['queryReview', '/ip/review/query', ['q' => '华为', 'size' => 1]],
+            ['queryReview', '/ip/review/query', ['q' => '华为', 'category' => 'opposition', 'size' => 1]],
             ['queryIpr', '/ip/ipr/query', ['mode' => 'stats']],
         ] as [$m, $path, $params]) {
             $dc = new Client('k', transport: self::transport(200, self::env('0000', '{"ok":true}'), [], function ($method, $url) use ($path, $m) {

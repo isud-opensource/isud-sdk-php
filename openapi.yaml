@@ -76,6 +76,37 @@ tags:
     description: 数据能力（图形检索 / 商标公告 / 评审文书 / 海关备案）
 
 paths:
+  /ip/trademark/global:
+    get:
+      tags: [Trademarks]
+      operationId: queryGlobalTrademarks
+      summary: 全球 28 法域商标检索
+      description: |
+        直连 tmdata 底座的全球 28 法域商标全库检索（1.57 亿条，与 MCP global_trademark_search 同源），
+        支持 q 关键词、field 检索模式（approx/exact/hom2/appno/applicant/agent/goods）、
+        office 法域过滤（逗号分隔，如 CN,US,WO,EM）、status/owner/cls 过滤与分页。
+        读类 1 点/次；data 为上游原始 JSON（code/total/count/records）。
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string }, description: '检索词（需含文字或数字）' }
+        - { name: field, in: query, schema: { type: string, enum: [approx, exact, hom2, appno, applicant, agent, goods], default: approx }, description: '检索模式' }
+        - { name: office, in: query, schema: { type: string }, description: '法域代码，逗号分隔，如 CN,US,WO' }
+        - { name: status, in: query, schema: { type: string }, description: '法律状态过滤：active,pending,dead' }
+        - { name: owner, in: query, schema: { type: string }, description: '权利人子串过滤' }
+        - { name: cls, in: query, schema: { type: integer, minimum: 1, maximum: 45 }, description: '尼斯类别 1-45' }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 40 }, description: '每页条数' }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 }, description: '翻页偏移' }
+      responses:
+        '200':
+          description: 全球商标检索结果（data 为上游原始 JSON）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { type: object, additionalProperties: true }
+
   /ip/trademark/search:
     post:
       tags: [Trademarks]
@@ -365,7 +396,7 @@ paths:
       description: |
         商标公告查询。mode=rows（默认）查 CN 公告明细（期号 issue、类型 type、商标名 mark、申请人 applicant、申请号 appno、日期区间、尼斯类 nice）；
         mode=issues 按期号汇总（含官方公告 PDF 直链）；mode=global 查全球 7 局（CN/CA/WO/TW/HK/SG/NO）公告与状态事件（office/dateFrom/dateTo/event/q/owner/cls，
-        支持 mode=global&submode=stats 按局统计）。CN 公告约 9111 万行、全球事件约 1.64 亿行。data 为上游原始 JSON，字段随 mode 变化。读类，1 点/次。
+        支持 mode=global&submode=stats 按局统计）。CN 公告约 1.74 亿行（2012 期）、全球事件约 1.64 亿行。data 为上游原始 JSON，字段随 mode 变化。读类，1 点/次。
       parameters:
         - { name: mode, in: query, schema: { type: string, enum: [rows, issues, global], default: rows }, description: '查询模式' }
         - { name: submode, in: query, schema: { type: string, enum: [rows, stats], default: rows }, description: 'mode=global 时的子模式' }
@@ -400,16 +431,18 @@ paths:
     get:
       tags: [DataCapabilities]
       operationId: queryReview
-      summary: 评审文书（CNIPA 298 万）
+      summary: 商标文书（CNIPA 三类 405.2 万）
       description: |
-        CNIPA 商标评审文书查询（298.2 万条，2016-2026）。mode=docs（默认）查文书明细：q=全文/案号/商标名关键词、type=文书类型
-        （review_refuse 驳回复审/invalid 无效宣告/review_revoke 撤销复审/opposition 异议/notice）、law=法条key、year=年份、
-        regNo/appNo 按商标注册号/申请号精确关联、full=1 返回全文、page/size 分页；mode=meta 取分面统计（类型/法条/年份分布）。
+        CNIPA 三类商标文书查询（共 405.2 万条，2016-2026）：category=review 商标评审文书（300.5 万）、category=opposition 异议决定书（85.7 万）、
+        category=registration 注册审查决定文书（18.95 万）；不传 category 查全部。mode=docs（默认）查文书明细：q=全文/案号/商标名关键词、
+        category=文书大类、type=文书类型（review_refuse/opposition_dec/registration_dec/invalid/review_revoke/opposition/notice）、
+        law=法条key、year=年份、regNo/appNo 按商标注册号/申请号精确关联、full=1 返回全文、page/size 分页；mode=meta 取分面统计（大类/类型/法条/年份分布）。
         返回案号、标题、商标名、当事人、决定日期、适用法条、结论句与官方原文链接。data 为上游原始 JSON。读类，1 点/次。
       parameters:
         - { name: mode, in: query, schema: { type: string, enum: [docs, meta], default: docs }, description: '查询模式' }
+        - { name: category, in: query, schema: { type: string, enum: [review, opposition, registration] }, description: '文书大类：review 商标评审文书 / opposition 异议决定书 / registration 注册审查决定文书；不传=全部' }
         - { name: q, in: query, schema: { type: string }, description: '全文/案号/商标名关键词，如 华为' }
-        - { name: type, in: query, schema: { type: string }, description: '文书类型，如 invalid / review_refuse' }
+        - { name: type, in: query, schema: { type: string }, description: '文书类型，如 opposition_dec / registration_dec / review_refuse / invalid' }
         - { name: law, in: query, schema: { type: string }, description: '法条key（来自 meta），如 商标法|三十' }
         - { name: year, in: query, schema: { type: string }, description: '决定年份，如 2025' }
         - { name: regNo, in: query, schema: { type: string }, description: '商标注册号，精确关联' }

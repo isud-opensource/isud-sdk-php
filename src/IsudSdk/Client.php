@@ -252,6 +252,12 @@ final class Client
     // ---- 数据能力：图形检索 / 商标公告 / 评审文书 / 海关备案（GET，读类 1 点）----
     // 返回 data 原始 JSON（结构随 mode 变化），由调用方按传入的 mode 解析。
 
+    /** 全球 28 法域商标全库检索（1.57 亿条，读类 1 点）。 */
+    public function queryGlobalTrademarks(array $params = []): mixed
+    {
+        return $this->request(['method' => 'GET', 'path' => '/ip/trademark/global', 'query' => $params]);
+    }
+
     /** 图形检索：维也纳 VCL10 / 关键词换码 / 分类树 / 以图搜图。 */
     public function queryVienna(array $params = []): mixed
     {
@@ -264,7 +270,7 @@ final class Client
         return $this->request(['method' => 'GET', 'path' => '/ip/gazette/query', 'query' => $params]);
     }
 
-    /** 评审文书：CNIPA 298 万裁定书。 */
+    /** 三类商标文书：CNIPA 405.2 万（review/opposition/registration）。 */
     public function queryReview(array $params = []): mixed
     {
         return $this->request(['method' => 'GET', 'path' => '/ip/review/query', 'query' => $params]);
